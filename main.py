@@ -1,9 +1,11 @@
 """
 Pulse Space — main entry point.
-Run: python main.py
+Run:            python main.py
+Web build:      python -m pygbag --build main.py  → build/web/
 """
 from __future__ import annotations
 
+import asyncio
 import sys
 import pygame
 
@@ -38,16 +40,12 @@ def _find(avatars: list, target_id: int) -> Avatar | None:
     return None
 
 
-def main() -> None:
+async def main() -> None:
     pygame.init()
     pygame.font.init()
     pygame.display.set_caption("Pulse Space")
 
-    # pygame.SCALED handles HiDPI and window resizing automatically
-    screen = pygame.display.set_mode(
-        (WINDOW_WIDTH, WINDOW_HEIGHT),
-        pygame.RESIZABLE | pygame.SCALED,
-    )
+    screen = pygame.display.set_mode((WINDOW_WIDTH, WINDOW_HEIGHT))
 
     # Sub-surfaces share screen's pixel buffer (zero-copy)
     world_surf = screen.subsurface(pygame.Rect(0, 0, WORLD_WIDTH, WINDOW_HEIGHT))
@@ -94,11 +92,11 @@ def main() -> None:
         for event in pygame.event.get():
             if event.type == pygame.QUIT:
                 pygame.quit()
-                sys.exit()
+                return
             if event.type == pygame.KEYDOWN:
                 if event.key == pygame.K_ESCAPE:
                     pygame.quit()
-                    sys.exit()
+                    return
             if event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
                 mx, my = event.pos
                 if mx < WORLD_WIDTH:
@@ -183,6 +181,8 @@ def main() -> None:
         log.render(game_time)
         pygame.display.flip()
 
+        # Yield control back to browser each frame (required for pygbag/WASM)
+        await asyncio.sleep(0)
 
-if __name__ == "__main__":
-    main()
+
+asyncio.run(main())
